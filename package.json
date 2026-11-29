@@ -4,11 +4,14 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "seed": "node prisma/seed.js",
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
-    "test": "vitest run"
-  },
+  "dev": "node --watch src/server.js",
+  "start": "node src/server.js",
+  "seed": "node prisma/seed.js",
+  "test:db:migrate": "set -a && . ./.env.test && set +a && prisma migrate deploy",
+  "pretest": "npm run test:db:migrate",
+  "test": "vitest run",
+  "test:watch": "vitest"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
