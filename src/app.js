@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.routes.js";
 import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.js";
 import agencyRoutes from "./routes/agency.routes.js";
 import vehicleRoutes from "./routes/vehicle.routes.js";
+import customerRoutes from "./routes/customer.routes.js";
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/agencies", agencyRoutes);
 app.use("/api/vehicles", vehicleRoutes);
+app.use("/api/customers", customerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
