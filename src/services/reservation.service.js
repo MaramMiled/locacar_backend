@@ -11,6 +11,47 @@ async function applyScope(authUser, filters) {
   return { ...filters, customerId: own.id };
 }
 
+const TRANSITIONS = {
+  cancel: { from: ["PENDING", "CONFIRMED"], to: "CANCELLED" },
+  confirm: { from: ["PENDING"], to: "CONFIRMED" },
+  complete: { from: ["CONFIRMED"], to: "COMPLETED" },
+};
+
+async function transition(action, authUser, id) {
+  const { from, to } = TRANSITIONS[action];
+
+  // 1. exists + visibility rules (403 for a CLIENT on someone else's, 404 otherwise)
+  const preview = await reservationService.getById(authUser, id);
+
+  // 2. everything else in one locked transaction
+  return reservationRepository.withTransaction(async (repo) => {
+    const vehicle = await repo.lockVehicle(preview.vehicleId);
+
+    // re-read AFTER the lock: another request may have changed it meanwhile
+    const current = await repo.findById(id);
+    if (!from.includes(current.status)) {
+      throw new AppError(409, `Cannot ${action} a reservation that is ${current.status}`);
+    }
+
+    if (action === "confirm") {
+      if (!vehicle.isAvailable) {
+        throw new AppError(409, "This vehicle is no longer available for rental");
+      }
+      const overlapping = await repo.countOverlapping({
+        vehicleId: current.vehicleId,
+        startDate: current.startDate,
+        endDate: current.endDate,
+        excludeId: id,
+      });
+      if (overlapping > 0) {
+        throw new AppError(409, "This vehicle is no longer free for the requested period");
+      }
+    }
+
+    return repo.updateStatus(id, to);
+  });
+}
+
 export const reservationService = {
   async create(authUser, { vehicleId, startDate, endDate, customerId }) {
     // 1. who is the customer?
@@ -79,4 +120,7 @@ export const reservationService = {
     }
     return reservation;
   },
+    cancel: (authUser, id) => transition("cancel", authUser, id),
+    confirm: (authUser, id) => transition("confirm", authUser, id),
+    complete: (authUser, id) => transition("complete", authUser, id),
 };

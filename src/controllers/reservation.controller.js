@@ -20,4 +20,19 @@ export const reservationController = {
     const data = await reservationService.getById(req.user, req.validated.params.id);
     res.status(200).json({ data });
   },
+
+    async cancel(req, res) {
+    const data = await reservationService.cancel(req.user, req.validated.params.id);
+    res.status(200).json({ data });
+  },
+
+  async confirm(req, res) {
+    const data = await reservationService.confirm(req.user, req.validated.params.id);
+    res.status(200).json({ data });
+  },
+
+  async complete(req, res) {
+    const data = await reservationService.complete(req.user, req.validated.params.id);
+    res.status(200).json({ data });
+  },
 };
