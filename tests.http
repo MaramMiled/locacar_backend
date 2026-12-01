@@ -1,0 +1,534 @@
+# LocaCar API: demo collection (VS Code "REST Client" extension)
+#
+# HOW TO USE
+#   1. Start the server:  npm run dev
+#   2. Click "Send Request" above each request, IN ORDER, from the top.
+#   3. Tokens and ids are captured automatically from earlier responses.
+#
+# RE-RUNNING: some requests return 409 the second time because the data already
+# exists (agency plates, the demo client's email, driving license). That is
+# expected. Access tokens last 15 minutes: if you get 401, send the login again.
+
+@baseUrl = http://localhost:3000
+
+
+###############################################################################
+# 0. AVAILABILITY
+###############################################################################
+
+### Health check -> 200
+GET {{baseUrl}}/api/health
+
+
+###############################################################################
+# 1. THE ADMINISTRATOR LOGS IN
+###############################################################################
+
+### Admin login -> 200 + accessToken + refresh cookie
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@locacar.com",
+  "password": "Admin123!"
+}
+
+###
+@adminToken = {{adminLogin.response.body.accessToken}}
+
+### Who am I? -> 200, role ADMIN, no password in the response
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{adminToken}}
+
+
+###############################################################################
+# 2. THE ADMINISTRATOR CREATES AN AGENCY
+###############################################################################
+
+### Create an agency -> 201
+# @name createAgency
+POST {{baseUrl}}/api/agencies
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "LocaCar Tunis",
+  "address": "12 Avenue Habib Bourguiba",
+  "city": "Tunis",
+  "phone": "+216 71 000 000",
+  "email": "tunis@locacar.com"
+}
+
+###
+@agencyId = {{createAgency.response.body.data.id}}
+
+### List agencies -> 200
+GET {{baseUrl}}/api/agencies
+Authorization: Bearer {{adminToken}}
+
+### Partial update (PATCH) -> 200
+PATCH {{baseUrl}}/api/agencies/{{agencyId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "phone": "+216 71 111 111"
+}
+
+### PUT with a missing field -> 400 (PUT needs every field)
+PUT {{baseUrl}}/api/agencies/{{agencyId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Only a name"
+}
+
+
+###############################################################################
+# 3. THE ADMINISTRATOR ADDS SEVERAL VEHICLES
+###############################################################################
+
+### Vehicle 1: ECONOMY -> 201 (a repeated plate returns 409)
+# @name vehicle1
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Toyota",
+  "model": "Yaris",
+  "licensePlate": "111 TUN 1",
+  "category": "ECONOMY",
+  "dailyPrice": 40,
+  "year": 2022,
+  "agencyId": {{agencyId}}
+}
+
+###
+@vehicleId = {{vehicle1.response.body.data.id}}
+
+### Vehicle 2: SUV -> 201
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Toyota",
+  "model": "RAV4",
+  "licensePlate": "444 TUN 4",
+  "category": "SUV",
+  "dailyPrice": 90,
+  "year": 2024,
+  "agencyId": {{agencyId}}
+}
+
+### Vehicle 3: LUXURY -> 201
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Mercedes",
+  "model": "S-Class",
+  "licensePlate": "555 TUN 5",
+  "category": "LUXURY",
+  "dailyPrice": 250,
+  "year": 2024,
+  "agencyId": {{agencyId}}
+}
+
+### Same plate again -> 409
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Toyota",
+  "model": "Corolla",
+  "licensePlate": "111 TUN 1",
+  "category": "COMPACT",
+  "dailyPrice": 55,
+  "year": 2023,
+  "agencyId": {{agencyId}}
+}
+
+### Invalid price -> 400
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Kia",
+  "model": "Rio",
+  "licensePlate": "222 TUN 2",
+  "category": "ECONOMY",
+  "dailyPrice": -5,
+  "year": 2022,
+  "agencyId": {{agencyId}}
+}
+
+### Unknown agency -> 404
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Kia",
+  "model": "Rio",
+  "licensePlate": "333 TUN 3",
+  "category": "ECONOMY",
+  "dailyPrice": 35,
+  "year": 2022,
+  "agencyId": 999999
+}
+
+### The agency still has vehicles: deleting it -> 409
+DELETE {{baseUrl}}/api/agencies/{{agencyId}}
+Authorization: Bearer {{adminToken}}
+
+
+###############################################################################
+# 4. A CLIENT REGISTERS AND LOGS IN
+###############################################################################
+
+### Register -> 201. The role in the body is ignored: the result is CLIENT
+# (a second run returns 409: the email already exists)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Sara Ben Ali",
+  "email": "demo.client@test.com",
+  "password": "Secret123!",
+  "role": "ADMIN"
+}
+
+### Client login -> 200 + accessToken + refresh cookie
+# @name clientLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo.client@test.com",
+  "password": "Secret123!"
+}
+
+###
+@clientToken = {{clientLogin.response.body.accessToken}}
+
+### The client creates their customer profile -> 201
+# (a second run returns 409: one profile per user)
+# @name clientProfile
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Sara",
+  "lastName": "Ben Ali",
+  "email": "sara.profile@test.com",
+  "phone": "+216 20 111 111",
+  "drivingLicense": "DEMO-LIC-001"
+}
+
+### My profile -> 200
+GET {{baseUrl}}/api/customers/me
+Authorization: Bearer {{clientToken}}
+
+
+###############################################################################
+# 5. THE CLIENT BROWSES THE VEHICLES
+###############################################################################
+
+### No token -> 401
+GET {{baseUrl}}/api/vehicles
+
+### Available vehicles, with a CLIENT token -> 200 with data + pagination
+GET {{baseUrl}}/api/vehicles?available=true
+Authorization: Bearer {{clientToken}}
+
+### Filter by brand -> 200
+GET {{baseUrl}}/api/vehicles?brand=Toyota
+Authorization: Bearer {{clientToken}}
+
+### Filter by category -> 200
+GET {{baseUrl}}/api/vehicles?category=SUV
+Authorization: Bearer {{clientToken}}
+
+### Filter by maximum price -> 200
+GET {{baseUrl}}/api/vehicles?maxPrice=100
+Authorization: Bearer {{clientToken}}
+
+### Sorting + pagination -> 200
+GET {{baseUrl}}/api/vehicles?sortBy=dailyPrice&order=desc&page=1&limit=2
+Authorization: Bearer {{clientToken}}
+
+### Vehicle detail with its agency -> 200
+GET {{baseUrl}}/api/vehicles/{{vehicleId}}
+Authorization: Bearer {{clientToken}}
+
+### A CLIENT cannot create a vehicle -> 403
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "brand": "Hack",
+  "model": "Attempt",
+  "licensePlate": "000 TUN 0",
+  "category": "ECONOMY",
+  "dailyPrice": 10,
+  "year": 2022,
+  "agencyId": {{agencyId}}
+}
+
+
+###############################################################################
+# 6. THE CLIENT MAKES A RESERVATION  (5 days x 40 = 200)
+###############################################################################
+
+### Create a reservation -> 201, status PENDING, totalPrice 200.00
+# @name reservation1
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2027-12-10",
+  "endDate": "2027-12-15"
+}
+
+###
+@reservationId = {{reservation1.response.body.data.id}}
+
+
+###############################################################################
+# 7 + 8. OVERLAP CHECK: INCOMPATIBLE RESERVATIONS ARE REFUSED
+###############################################################################
+
+### Inside the booked period (12 -> 14 Dec) -> 409
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2027-12-12",
+  "endDate": "2027-12-14"
+}
+
+### Overlapping the end (14 -> 18 Dec) -> 409
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2027-12-14",
+  "endDate": "2027-12-18"
+}
+
+### Starts the day the other ends (15 -> 18 Dec) -> 201 (half-open intervals)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2027-12-15",
+  "endDate": "2027-12-18"
+}
+
+### End before start -> 400
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2028-01-20",
+  "endDate": "2028-01-10"
+}
+
+### Unknown vehicle -> 404
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": 999999,
+  "startDate": "2028-01-10",
+  "endDate": "2028-01-20"
+}
+
+
+###############################################################################
+# 9. AN AGENT CONSULTS THE RESERVATIONS
+###############################################################################
+
+### Agent login -> 200
+# @name agentLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "agent@locacar.com",
+  "password": "Agent123!"
+}
+
+###
+@agentToken = {{agentLogin.response.body.accessToken}}
+
+### All reservations -> 200
+GET {{baseUrl}}/api/reservations
+Authorization: Bearer {{agentToken}}
+
+### Filter by vehicle -> 200
+GET {{baseUrl}}/api/reservations?vehicleId={{vehicleId}}
+Authorization: Bearer {{agentToken}}
+
+### Filter by customer -> 200
+GET {{baseUrl}}/api/reservations?customerId={{clientProfile.response.body.data.id}}
+Authorization: Bearer {{agentToken}}
+
+### Most recent reservations, newest first -> 200 (5 results at most)
+GET {{baseUrl}}/api/reservations/recent?limit=5
+Authorization: Bearer {{agentToken}}
+
+### Reservation detail -> 200
+GET {{baseUrl}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{agentToken}}
+
+### The agent confirms -> 200, CONFIRMED
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/confirm
+Authorization: Bearer {{agentToken}}
+
+### Confirming again -> 409 (illegal status change)
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/confirm
+Authorization: Bearer {{agentToken}}
+
+### A CLIENT cannot confirm -> 403
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/confirm
+Authorization: Bearer {{clientToken}}
+
+
+###############################################################################
+# CANCELLATION: THE PERIOD IS FREED
+###############################################################################
+
+### The client cancels their reservation -> 200, CANCELLED
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{clientToken}}
+
+### Cancelling twice -> 409
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{clientToken}}
+
+### The same period (10 -> 15 Dec) is now free -> 201
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2027-12-10",
+  "endDate": "2027-12-15"
+}
+
+
+###############################################################################
+# ROLES AND OWNERSHIP
+###############################################################################
+
+### A CLIENT cannot list all customers -> 403
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{clientToken}}
+
+### An AGENT can list customers -> 200
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{agentToken}}
+
+### A CLIENT reading another profile -> 403
+# (change the id to a profile that is not yours; 1 is only an example)
+GET {{baseUrl}}/api/customers/1
+Authorization: Bearer {{clientToken}}
+
+### Mass-assignment attempt: only a role in a PATCH -> 400
+PATCH {{baseUrl}}/api/customers/{{clientProfile.response.body.data.id}}
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "role": "ADMIN"
+}
+
+### An AGENT cannot delete a vehicle -> 403
+DELETE {{baseUrl}}/api/vehicles/{{vehicleId}}
+Authorization: Bearer {{agentToken}}
+
+### The vehicle has an active reservation: the ADMIN cannot delete it -> 409
+DELETE {{baseUrl}}/api/vehicles/{{vehicleId}}
+Authorization: Bearer {{adminToken}}
+
+
+###############################################################################
+# 10. THE ADMINISTRATOR CONSULTS THE STATISTICS
+###############################################################################
+
+### General statistics -> 200
+GET {{baseUrl}}/api/statistics/general
+Authorization: Bearer {{adminToken}}
+
+### Reservation statistics for a year -> 200
+GET {{baseUrl}}/api/statistics/reservations?year=2027
+Authorization: Bearer {{adminToken}}
+
+### A CLIENT cannot see the statistics -> 403
+GET {{baseUrl}}/api/statistics/general
+Authorization: Bearer {{clientToken}}
+
+
+###############################################################################
+# 11. SWAGGER DOCUMENTATION
+#     Open in the browser: http://localhost:3000/api-docs
+###############################################################################
+
+### Raw OpenAPI document -> 200
+GET {{baseUrl}}/api-docs.json
+
+
+###############################################################################
+# SESSIONS (the refresh cookie is stored automatically by the extension)
+###############################################################################
+
+### Refresh the access token -> 200 (new accessToken, cookie rotated)
+POST {{baseUrl}}/api/auth/refresh
+
+### Logout of the current session -> 204, cookie deleted
+POST {{baseUrl}}/api/auth/logout
+
+### Refresh after logout -> 401 (the session is revoked)
+POST {{baseUrl}}/api/auth/refresh
+
+### Revoke every session of the client -> 204
+POST {{baseUrl}}/api/auth/logout-all
+Authorization: Bearer {{clientToken}}
+
+
+###############################################################################
+# LOGIN RATE LIMITER  (keep this for LAST)
+#   Send this request 6 times: the first 5 return 401, the 6th returns 429.
+#   Restart the server afterwards to reset the counter.
+###############################################################################
+
+### Wrong password -> 401, then 429 on the 6th attempt
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo.client@test.com",
+  "password": "wrong-password"
+}
