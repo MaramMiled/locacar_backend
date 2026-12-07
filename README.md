@@ -43,7 +43,7 @@ Le dernier `GRANT` permet à `prisma migrate dev` de créer sa base temporaire (
 Puis configurer l'environnement :
 
 ```bash
-cp .env.example .env        # puis modifier les valeurs
+cp .env.example .env        
 cp .env.test.example .env.test
 ```
 

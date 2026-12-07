@@ -11,7 +11,6 @@ const profileFields = {
 
 export const customerIdSchema = z.object({ params: idParam });
 
-// creation: userId is optional here, the service decides who may use it
 export const createCustomerSchema = z.object({
   body: z.object({
     ...profileFields,
@@ -19,7 +18,6 @@ export const createCustomerSchema = z.object({
   }),
 });
 
-// PUT / PATCH: no userId and no role, so they can never be changed
 export const replaceCustomerSchema = z.object({
   params: idParam,
   body: z.object(profileFields),

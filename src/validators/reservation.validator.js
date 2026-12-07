@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { idParam } from "./common.validator.js";
 
-// "2026-12-10" → Date at midnight UTC
 const dateOnly = z.iso
   .date()
   .transform((value) => new Date(`${value}T00:00:00.000Z`));

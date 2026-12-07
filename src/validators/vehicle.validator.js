@@ -13,10 +13,8 @@ const baseFields = {
   agencyId: z.number().int().positive(),
 };
 
-// creation / PUT: isAvailable defaults to true
 const fullBody = z.object({ ...baseFields, isAvailable: z.boolean().default(true) });
 
-// PATCH: everything optional, but at least one field
 const partialBody = z
   .object({ ...baseFields, isAvailable: z.boolean() })
   .partial()

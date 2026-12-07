@@ -19,10 +19,8 @@ export const agencyIdSchema = z.object({ params: idParam });
 
 export const createAgencySchema = z.object({ body: agencyBody });
 
-// PUT = full replacement: every field is required (same schema as creation)
 export const replaceAgencySchema = z.object({ params: idParam, body: agencyBody });
 
-// PATCH = partial update: any subset of fields, but at least one
 export const patchAgencySchema = z.object({
   params: idParam,
   body: agencyBody
