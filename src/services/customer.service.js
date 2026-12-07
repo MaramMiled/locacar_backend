@@ -8,8 +8,6 @@ async function getOrThrow(id) {
   return customer;
 }
 
-// A CLIENT may only touch the profile linked to THEIR token.
-// We compare against their own profile, not against anything they sent.
 async function assertCanAccess(authUser, customerId) {
   if (authUser.role !== "CLIENT") return;
   const own = await customerRepository.findByUserId(authUser.id);
@@ -55,7 +53,6 @@ export const customerService = {
       }
       ownerId = userId;
     } else {
-      // CLIENT: the owner is always the person in the token, whatever the body says
       ownerId = authUser.id;
     }
 

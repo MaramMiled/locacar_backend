@@ -3,7 +3,7 @@ import { vehicleService } from "../services/vehicle.service.js";
 export const vehicleController = {
   async list(req, res) {
     const result = await vehicleService.list(req.validated.query);
-    res.status(200).json(result); // already { data, pagination }
+    res.status(200).json(result); 
   },
 
   async getById(req, res) {

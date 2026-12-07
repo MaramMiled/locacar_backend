@@ -4,10 +4,10 @@ import { env } from "../config/env.js";
 export const REFRESH_COOKIE_NAME = "refreshToken";
 
 const cookieOptions = {
-  httpOnly: true, // JavaScript in the browser cannot read it (protects against XSS)
-  secure: env.nodeEnv === "production", // HTTPS only in production
+  httpOnly: true, 
+  secure: env.nodeEnv === "production",
   sameSite: "strict",
-  path: "/api/auth", // the browser only sends it to auth routes
+  path: "/api/auth", 
 };
 
 export function signRefreshToken({ userId, tokenId }) {

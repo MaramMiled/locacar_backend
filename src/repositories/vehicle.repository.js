@@ -13,7 +13,6 @@ function buildWhere({ brand, category, maxPrice, available }) {
 export const vehicleRepository = {
   async findPage({ filters, sortBy, order, skip, take }) {
     const where = buildWhere(filters);
-    // the two queries don't depend on each other: run them in parallel
     const [items, total] = await Promise.all([
       prisma.vehicle.findMany({ where, orderBy: { [sortBy]: order }, skip, take }),
       prisma.vehicle.count({ where }),

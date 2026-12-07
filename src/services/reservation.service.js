@@ -7,7 +7,7 @@ import { customerRepository } from "../repositories/customer.repository.js";
 async function applyScope(authUser, filters) {
   if (authUser.role !== "CLIENT") return filters;
   const own = await customerRepository.findByUserId(authUser.id);
-  if (!own) return null; // no profile → no reservations
+  if (!own) return null; 
   return { ...filters, customerId: own.id };
 }
 
@@ -20,14 +20,11 @@ const TRANSITIONS = {
 async function transition(action, authUser, id) {
   const { from, to } = TRANSITIONS[action];
 
-  // 1. exists + visibility rules (403 for a CLIENT on someone else's, 404 otherwise)
   const preview = await reservationService.getById(authUser, id);
 
-  // 2. everything else in one locked transaction
   return reservationRepository.withTransaction(async (repo) => {
     const vehicle = await repo.lockVehicle(preview.vehicleId);
 
-    // re-read AFTER the lock: another request may have changed it meanwhile
     const current = await repo.findById(id);
     if (!from.includes(current.status)) {
       throw new AppError(409, `Cannot ${action} a reservation that is ${current.status}`);
@@ -54,7 +51,6 @@ async function transition(action, authUser, id) {
 
 export const reservationService = {
   async create(authUser, { vehicleId, startDate, endDate, customerId }) {
-    // 1. who is the customer?
     let ownerId;
     if (authUser.role === "CLIENT") {
       const own = await customerRepository.findByUserId(authUser.id);
@@ -72,7 +68,6 @@ export const reservationService = {
 
     const days = countDays(startDate, endDate);
 
-    // 2. check and write as ONE atomic unit, with the vehicle locked
     return reservationRepository.withTransaction(async (repo) => {
       const vehicle = await repo.lockVehicle(vehicleId);
       if (!vehicle) throw new AppError(404, "Vehicle not found");
@@ -88,7 +83,7 @@ export const reservationService = {
         vehicleId,
         startDate,
         endDate,
-        totalPrice: vehicle.dailyPrice.mul(days), // Decimal arithmetic, no float errors
+        totalPrice: vehicle.dailyPrice.mul(days), 
         status: "PENDING",
       });
     });
@@ -111,7 +106,6 @@ export const reservationService = {
 
     if (authUser.role === "CLIENT") {
       const own = await customerRepository.findByUserId(authUser.id);
-      // same answer whether it doesn't exist or isn't theirs: no id probing
       if (!reservation || !own || reservation.customerId !== own.id) {
         throw new AppError(403, "You can only access your own reservations");
       }

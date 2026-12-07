@@ -12,16 +12,14 @@ import { authorize } from "../middlewares/authorize.js";
 
 const router = Router();
 
-router.use(auth); // all roles may enter: the service applies the per-role rules
+router.use(auth); 
 
 router.get("/", validate(listReservationsSchema), reservationController.list);
-router.get("/recent", validate(recentReservationsSchema), reservationController.recent); // before /:id
+router.get("/recent", validate(recentReservationsSchema), reservationController.recent); 
 router.get("/:id", validate(reservationIdSchema), reservationController.getById);
 router.post("/", validate(createReservationSchema), reservationController.create);
-// all roles may cancel: the service enforces "own reservation only" for CLIENT
 router.patch("/:id/cancel", validate(reservationIdSchema), reservationController.cancel);
 
-// back-office operations: ADMIN and AGENT only
 router.patch("/:id/confirm", authorize("ADMIN", "AGENT"), validate(reservationIdSchema), reservationController.confirm);
 router.patch("/:id/complete", authorize("ADMIN", "AGENT"), validate(reservationIdSchema), reservationController.complete);
 

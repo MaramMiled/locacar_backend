@@ -11,11 +11,9 @@ export const statisticsRepository = {
   countByStatus: (where) =>
     prisma.reservation.groupBy({ by: ["status"], where, _count: { _all: true } }),
 
-  // Prisma's aggregate can't compute "endDate − startDate", so we fetch the periods
   findPeriods: (where) =>
     prisma.reservation.findMany({ where, select: { startDate: true, endDate: true } }),
 
-  // groupBy + orderBy on the count + take 1 = "the most reserved vehicle"
   topVehicleGroup: (where) =>
     prisma.reservation.groupBy({
       by: ["vehicleId"],

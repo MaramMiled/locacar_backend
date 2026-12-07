@@ -18,14 +18,13 @@ export const refreshTokenRepository = {
       data: { revokedAt: new Date() },
     }),
 
-  // Refresh token rotation: revoke the old session and create a new one, atomically
   rotate: (oldId, userId, expiresAt) =>
     prisma.$transaction(async (tx) => {
       const { count } = await tx.refreshToken.updateMany({
         where: { id: oldId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      if (count === 0) return null; // already used: refuse
+      if (count === 0) return null; 
       return tx.refreshToken.create({ data: { userId, expiresAt } });
     }),
 };

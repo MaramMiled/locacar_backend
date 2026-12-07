@@ -14,7 +14,6 @@ export const agencyService = {
 
   create: (data) => agencyRepository.create(data),
 
-  // used by both PUT and PATCH: the validator already decided what data is allowed
   async update(id, data) {
     await getOrThrow(id);
     return agencyRepository.update(id, data);

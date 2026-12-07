@@ -8,7 +8,6 @@ export function signAccessToken(user) {
   });
 }
 
-// returns { sub, role, iat, exp } or throws if invalid/expired
 export function verifyAccessToken(token) {
   return jwt.verify(token, env.jwtAccessSecret, { algorithms: ["HS256"] });
 }

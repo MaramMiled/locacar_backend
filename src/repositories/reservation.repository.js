@@ -1,7 +1,6 @@
 import { prisma } from "../database/prisma.js";
 import { ACTIVE_STATUSES } from "../utils/constants.js";
 
-// never include customer.user: that would expose the password hash
 const detailInclude = {
   vehicle: true,
   customer: { select: { id: true, firstName: true, lastName: true } },

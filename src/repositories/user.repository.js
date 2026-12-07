@@ -1,6 +1,5 @@
 import { prisma } from "../database/prisma.js";
 
-// the password column is never selected, except in findByEmail (login needs it)
 const publicSelect = {
   id: true,
   name: true,

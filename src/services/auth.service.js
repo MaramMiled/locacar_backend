@@ -20,14 +20,12 @@ export const authService = {
     if (existing) throw new AppError(409, "Email already in use");
 
     const hashed = await hashPassword(password);
-    // the role is hard-coded: a public registration is always CLIENT
     return userRepository.create({ name, email, password: hashed, role: "CLIENT" });
   },
 
   async login({ email, password }) {
     const user = await userRepository.findByEmail(email);
     const valid = user && (await verifyPassword(user.password, password));
-    // same message whether the email or the password is wrong
     if (!valid) throw new AppError(401, "Invalid email or password");
 
     const session = await refreshTokenRepository.create(user.id, sessionExpiry());
@@ -38,7 +36,7 @@ export const authService = {
   async refresh(token) {
     if (!token) throw new AppError(401, "Missing refresh token");
 
-    const payload = verifyRefreshToken(token); // invalid/expired → 401 via errorHandler
+    const payload = verifyRefreshToken(token); 
     const sessionId = Number(payload.jti);
     const userId = Number(payload.sub);
 
@@ -62,7 +60,7 @@ export const authService = {
       const payload = verifyRefreshToken(token);
       await refreshTokenRepository.revoke(Number(payload.jti));
     } catch {
-      // token already invalid: nothing to revoke, logout still succeeds
+      throw new AppError(401, "Invalid refresh token");
     }
   },
 

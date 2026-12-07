@@ -14,6 +14,6 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL,
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET,
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
-  accessTokenExpiresIn: "15m", // required by the spec
+  accessTokenExpiresIn: "15m",
   refreshTokenDays: 7,
 };

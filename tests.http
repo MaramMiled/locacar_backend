@@ -1,20 +1,5 @@
-# LocaCar API: demo collection (VS Code "REST Client" extension)
-#
-# HOW TO USE
-#   1. Start the server:  npm run dev
-#   2. Click "Send Request" above each request, IN ORDER, from the top.
-#   3. Tokens and ids are captured automatically from earlier responses.
-#
-# RE-RUNNING: some requests return 409 the second time because the data already
-# exists (agency plates, the demo client's email, driving license). That is
-# expected. Access tokens last 15 minutes: if you get 401, send the login again.
-
 @baseUrl = http://localhost:3000
 
-
-###############################################################################
-# 0. AVAILABILITY
-###############################################################################
 
 ### Health check -> 200
 GET {{baseUrl}}/api/health

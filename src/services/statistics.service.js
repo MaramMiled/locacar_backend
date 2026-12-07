@@ -5,7 +5,6 @@ export const statisticsService = {
   async general() {
     const today = startOfTodayUtc();
 
-    // five independent queries: run them in parallel
     const [totalVehicles, availableVehicles, totalCustomers, totalReservations, ongoingReservations] =
       await Promise.all([
         repo.countVehicles(),
@@ -36,7 +35,6 @@ export const statisticsService = {
       repo.topVehicleGroup(notCancelled),
     ]);
 
-    // all four statuses always present, even at 0
     const byStatus = { PENDING: 0, CONFIRMED: 0, CANCELLED: 0, COMPLETED: 0 };
     for (const group of statusGroups) byStatus[group.status] = group._count._all;
 
@@ -45,7 +43,6 @@ export const statisticsService = {
       ? Math.round((totalDays / periods.length) * 100) / 100
       : 0;
 
-    // this one depends on the previous result, so it can't be in the Promise.all
     let mostReservedVehicle = null;
     if (topGroup.length > 0) {
       const vehicle = await repo.findVehicleSummary(topGroup[0].vehicleId);
@@ -56,7 +53,7 @@ export const statisticsService = {
       year,
       totalReservations,
       byStatus,
-      revenue: revenue._sum.totalPrice?.toNumber() ?? 0, // completed reservations only
+      revenue: revenue._sum.totalPrice?.toNumber() ?? 0,
       averageDurationDays,
       mostReservedVehicle,
     };
